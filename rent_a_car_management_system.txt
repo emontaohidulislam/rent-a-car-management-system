@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Rent a Car Management System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Segoe UI,Arial,sans-serif;
+  background:linear-gradient(135deg,#141e30,#243b55);
+  color:#fff;
+}
+header{
+  padding:25px;
+  text-align:center;
+  background:rgba(0,0,0,0.3);
+}
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:20px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:20px;
+}
+.card{
+  background:#fff;
+  color:#333;
+  border-radius:18px;
+  padding:15px;
+  box-shadow:0 12px 30px rgba(0,0,0,0.3);
+}
+.card img{
+  width:100%;
+  border-radius:12px;
+}
+button{
+  padding:10px;
+  width:100%;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  font-size:15px;
+}
+.primary{background:#141e30;color:#fff}
+.danger{background:#c0392b;color:#fff}
+.success{background:#27ae60;color:#fff}
+input,select{
+  width:100%;
+  padding:10px;
+  margin-top:8px;
+  border-radius:10px;
+  border:1px solid #ccc;
+}
+section{margin-top:35px}
+.badge{
+  display:inline-block;
+  padding:5px 10px;
+  border-radius:8px;
+  background:#141e30;
+  color:#fff;
+  font-size:12px;
+}
+.booking{
+  background:#f1f1f1;
+  color:#333;
+  padding:12px;
+  border-radius:12px;
+  margin-bottom:10px;
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:20px;
+}
+.stat{
+  background:#fff;
+  color:#333;
+  padding:20px;
+  border-radius:18px;
+  text-align:center;
+}
+.stat h3{margin:0;font-size:16px}
+.stat p{font-size:28px;font-weight:bold;margin:10px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚗 Advanced Rent a Car Management System</h1>
+  <p>Multi-Module • Booking • Admin • Dashboard</p>
+</header>
+
+<div class="container">
+
+<!-- DASHBOARD -->
+<section class="stats">
+  <div class="stat"><h3>Total Cars</h3><p id="totalCars">0</p></div>
+  <div class="stat"><h3>Available Cars</h3><p id="availableCars">0</p></div>
+  <div class="stat"><h3>Total Bookings</h3><p id="totalBookings">0</p></div>
+  <div class="stat"><h3>Total Revenue</h3><p id="revenue">$0</p></div>
+</section>
+
+<!-- SEARCH -->
+<section>
+<h2>🔍 Search & Filter Cars</h2>
+<input id="search" placeholder="Search by car name or type" oninput="renderCars()">
+</section>
+
+<!-- CAR LIST -->
+<section class="grid" id="carList"></section>
+
+<!-- BOOKINGS -->
+<section>
+<h2>📋 Booking History</h2>
+<div id="bookingList"></div>
+</section>
+
+<!-- ADMIN -->
+<section>
+<h2>🧑‍💼 Admin Panel</h2>
+<div class="card">
+  <input id="carName" placeholder="Car Name">
+  <input id="carType" placeholder="Type (SUV, Sedan, Luxury)">
+  <input id="carPrice" type="number" placeholder="Price per day">
+  <button class="primary" onclick="addCar()">Add New Car</button>
+</div>
+</section>
+
+</div>
+
+<script>
+let cars = JSON.parse(localStorage.getItem('cars')) || [
+  {name:'Toyota Corolla',type:'Sedan',price:50,img:'https://via.placeholder.com/400x250?text=Car',available:true},
+  {name:'Honda CRV',type:'SUV',price:80,img:'https://via.placeholder.com/400x250?text=Car',available:true},
+  {name:'BMW X5',type:'Luxury',price:120,img:'https://via.placeholder.com/400x250?text=Car',available:true}
+];
+let bookings = JSON.parse(localStorage.getItem('bookings')) || [];
+
+function renderCars(){
+  const list=document.getElementById('carList');
+  list.innerHTML='';
+  const q=document.getElementById('search').value.toLowerCase();
+  cars.filter(c=>c.name.toLowerCase().includes(q)||c.type.toLowerCase().includes(q))
+  .forEach((c,i)=>{
+    const div=document.createElement('div');
+    div.className='card';
+    div.innerHTML=`
+      <img src="${c.img}">
+      <h3>${c.name}</h3>
+      <span class="badge">${c.type}</span>
+      <p>$${c.price} / day</p>
+      <button class="${c.available?'primary':'danger'}" onclick="bookCar(${i})">${c.available?'Book Now':'Booked'}</button>
+    `;
+    list.appendChild(div);
+  });
+  updateStats();
+}
+
+function bookCar(i){
+  if(!cars[i].available) return;
+  const days = prompt('How many days to rent?','1');
+  if(!days || days<=0) return;
+  cars[i].available=false;
+  const cost = cars[i].price * days;
+  bookings.push({car:cars[i].name,days,price:cost,date:new Date().toLocaleString()});
+  save();
+}
+
+function addCar(){
+  const name=carName.value;
+  const type=carType.value;
+  const price=+carPrice.value;
+  if(name===''||type===''||price<=0) return;
+  cars.push({name,type,price,img:'https://via.placeholder.com/400x250?text=Car',available:true});
+  carName.value=carType.value=carPrice.value='';
+  save();
+}
+
+function renderBookings(){
+  const b=document.getElementById('bookingList');
+  b.innerHTML='';
+  bookings.forEach(x=>{
+    const div=document.createElement('div');
+    div.className='booking';
+    div.innerHTML=`🚗 ${x.car}<br>📅 ${x.date}<br>🕒 ${x.days} days | 💵 $${x.price}`;
+    b.appendChild(div);
+  });
+}
+
+function updateStats(){
+  document.getElementById('totalCars').innerText=cars.length;
+  document.getElementById('availableCars').innerText=cars.filter(c=>c.available).length;
+  document.getElementById('totalBookings').innerText=bookings.length;
+  document.getElementById('revenue').innerText='$'+bookings.reduce((s,b)=>s+b.price,0);
+}
+
+function save(){
+  localStorage.setItem('cars',JSON.stringify(cars));
+  localStorage.setItem('bookings',JSON.stringify(bookings));
+  renderCars();
+  renderBookings();
+}
+
+renderCars();
+renderBookings();
+</script>
+</body>
+</html>
